@@ -1,0 +1,96 @@
+{% extends "assessment/base.html" %}
+{% block title %}All Submissions — Assessment Portal{% endblock %}
+{% block extra_css %}
+<style>
+    .submissions-container { max-width: 1100px; margin: 0 auto; padding: 36px 24px; }
+    .page-title { font-family:'DM Serif Display',serif; font-size:28px; margin-bottom:6px; }
+    .stats-overview { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; margin-bottom:28px; }
+    .stat-card { background:var(--surface-alt); border:1px solid var(--border); border-radius:var(--radius); padding:16px; text-align:center; box-shadow:var(--shadow-sm); }
+    .stat-card .num { font-family:'DM Serif Display',serif; font-size:28px; color:var(--accent); display:block; }
+    .stat-card .lbl { font-size:12px; color:#57606a; font-weight:600; }
+    .submissions-table { width:100%; border-collapse:collapse; background:var(--surface-alt); border:1px solid var(--border); border-radius:var(--radius-lg); overflow:hidden; box-shadow:var(--shadow-sm); font-size:13px; }
+    .submissions-table thead { background:#f6f8fa; border-bottom:1px solid var(--border); }
+    .submissions-table th { padding:10px 14px; text-align:left; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.4px; color:#57606a; }
+    .submissions-table td { padding:12px 14px; border-bottom:1px solid var(--border); vertical-align:middle; }
+    .submissions-table tr:last-child td { border-bottom:none; }
+    .submissions-table tr:hover td { background:#f6f8fa; }
+    .domain-tag { display:inline-block; background:var(--accent-light); color:var(--accent-dark); border-radius:4px; padding:2px 8px; font-size:11px; font-weight:600; }
+    .mcq-score { font-weight:700; font-size:14px; }
+    .score-good { color:var(--success); }
+    .score-mid  { color:#9a6700; }
+    .score-low  { color:var(--danger); }
+    .view-btn { font-size:12px; padding:5px 12px; background:var(--accent); color:white; border-radius:6px; text-decoration:none; font-weight:600; }
+    .empty-state { text-align:center; padding:60px 24px; color:#57606a; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="submissions-container">
+    <div style="margin-bottom:28px;">
+        <h1 class="page-title">All Submissions</h1>
+        <p style="color:#57606a;font-size:14px;">Overview of all student assessment submissions</p>
+    </div>
+
+    <div class="stats-overview">
+        <div class="stat-card">
+            <span class="num">{{ submissions.count }}</span>
+            <span class="lbl">Total Submissions</span>
+        </div>
+        <div class="stat-card">
+            <span class="num">{{ avg_mcq|default:"—" }}</span>
+            <span class="lbl">Avg MCQ Score</span>
+        </div>
+    </div>
+
+    <div class="card">
+        {% if submissions %}
+        <table class="submissions-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Name</th>
+                    <th>Staff</th>
+                    <th>Course</th>
+                    <th>Time Slot</th>
+                    <th>Domain</th>
+                    <th>MCQ Score</th>
+                    <th>Submitted At</th>
+                    <th>Details</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for sub in submissions %}
+                <tr>
+                    <td style="color:#57606a;font-weight:600;">{{ sub.student.id }}</td>
+                    <td><strong>{{ sub.student.name }}</strong></td>
+                    <td>{{ sub.student.staff }}</td>
+                    <td>{{ sub.student.course }}</td>
+                    <td>{{ sub.student.time_slot }}</td>
+                    <td><span class="domain-tag">{{ sub.student.domain }}</span></td>
+                    <td>
+                        {% if sub.mcq_score is not None %}
+                            <span class="mcq-score {% if sub.mcq_score >= 8 %}score-good{% elif sub.mcq_score >= 5 %}score-mid{% else %}score-low{% endif %}">
+                                {{ sub.mcq_score }}/10
+                            </span>
+                        {% else %}
+                            <span style="color:#57606a;">—</span>
+                        {% endif %}
+                    </td>
+                    <td style="color:#57606a;">{{ sub.submitted_at|date:"d M Y, h:i A" }}</td>
+                    <td><a href="{% url 'view_submission' sub.id %}" class="view-btn">View →</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state">
+            <div style="font-size:40px;margin-bottom:12px;">📋</div>
+            <h3 style="font-size:18px;font-weight:600;margin-bottom:6px;">No submissions yet</h3>
+            <p>Student submissions will appear here after they complete the assessment.</p>
+        </div>
+        {% endif %}
+    </div>
+    <div style="margin-top:20px;text-align:right;">
+        <a href="{% url 'student_form' %}" class="btn btn-primary">+ New Assessment</a>
+    </div>
+</div>
+{% endblock %}

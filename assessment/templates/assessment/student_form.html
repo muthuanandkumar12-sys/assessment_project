@@ -1,0 +1,271 @@
+{% extends "assessment/base.html" %}
+
+{% block title %}Student Information — Assessment Portal{% endblock %}
+
+{% block extra_css %}
+<style>
+    .domain-preview {
+        margin-top: 12px;
+        padding: 12px 14px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        font-size: 13px;
+        color: #57606a;
+        display: none;
+    }
+
+    .domain-preview.show { display: flex; align-items: center; gap: 8px; }
+
+    .domain-icon { font-size: 18px; }
+
+    .info-box {
+        background: var(--accent-light);
+        border: 1px solid #9ecef8;
+        border-radius: var(--radius);
+        padding: 14px 16px;
+        margin-bottom: 24px;
+        font-size: 13px;
+        color: var(--accent-dark);
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+    }
+
+    .info-box svg { flex-shrink: 0; margin-top: 1px; }
+
+    .hero-section {
+        text-align: center;
+        padding: 40px 24px 32px;
+    }
+
+    .hero-section h2 {
+        font-family: 'DM Serif Display', serif;
+        font-size: 36px;
+        color: var(--ink);
+        margin-bottom: 10px;
+        line-height: 1.2;
+    }
+
+    .hero-section p {
+        color: #57606a;
+        font-size: 16px;
+        max-width: 480px;
+        margin: 0 auto 32px;
+    }
+
+    .stats-row {
+        display: flex;
+        gap: 16px;
+        justify-content: center;
+        flex-wrap: wrap;
+        margin-bottom: 40px;
+    }
+
+    .stat-chip {
+        background: var(--surface-alt);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 10px 16px;
+        text-align: center;
+        box-shadow: var(--shadow-sm);
+    }
+
+    .stat-chip .num {
+        font-family: 'DM Serif Display', serif;
+        font-size: 22px;
+        color: var(--accent);
+        display: block;
+    }
+
+    .stat-chip .lbl {
+        font-size: 11px;
+        color: #57606a;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-weight: 600;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="hero-section">
+    <h2>Student Assessment Portal</h2>
+    <p>Fill in your details below to begin your domain-specific assessment. All questions are mandatory.</p>
+
+    <div class="stats-row">
+        <div class="stat-chip">
+            <span class="num">10</span>
+            <span class="lbl">MCQ Questions</span>
+        </div>
+        <div class="stat-chip">
+            <span class="num">5</span>
+            <span class="lbl">Reasoning</span>
+        </div>
+        <div class="stat-chip">
+            <span class="num">2</span>
+            <span class="lbl">Coding Tasks</span>
+        </div>
+        <div class="stat-chip">
+            <span class="num">20</span>
+            <span class="lbl">Domains</span>
+        </div>
+    </div>
+</div>
+
+<div class="main-container" style="max-width: 620px; padding-top: 0;">
+    {% if messages %}
+        {% for message in messages %}
+        <div class="alert alert-error">⚠ {{ message }}</div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="steps" style="margin-bottom: 24px;">
+        <div class="step active">
+            <span class="num">1</span>
+            <span>Student Info</span>
+        </div>
+        <div class="step-line"></div>
+        <div class="step">
+            <span class="num">2</span>
+            <span>Assessment</span>
+        </div>
+        <div class="step-line"></div>
+        <div class="step">
+            <span class="num">3</span>
+            <span>Complete</span>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h1>Your Details</h1>
+            <p>All fields are required to begin the assessment</p>
+        </div>
+        <div class="card-body">
+            <div class="info-box">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                </svg>
+                <span>Once you begin the assessment, questions will be shuffled. Make sure your details are correct before submitting.</span>
+            </div>
+
+            <form method="POST" action="{% url 'questions_page' %}" id="studentForm" novalidate>
+                {% csrf_token %}
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="name">Full Name <span class="req">*</span></label>
+                        <input type="text" id="name" name="name" placeholder="Enter your full name" required autocomplete="name">
+                    </div>
+                    <div class="form-group">
+                        <label for="staff">Staff Name <span class="req">*</span></label>
+                        <input type="text" id="staff" name="staff" placeholder="Enter staff name" required>
+                    </div>
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="course">Course <span class="req">*</span></label>
+                        <input type="text" id="course" name="course" placeholder="e.g. B.Tech, BCA, MCA" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="time_slot">Time Slot <span class="req">*</span></label>
+                        <input type="text" id="time_slot" name="time_slot" placeholder="e.g. 9:00 AM - 12:00 PM" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="domain">Domain <span class="req">*</span></label>
+                    <select id="domain" name="domain" required>
+                        <option value="">— Select your assessment domain —</option>
+                        {% for d in domains %}
+                        <option value="{{ d }}">{{ d }}</option>
+                        {% endfor %}
+                    </select>
+
+                    <div class="domain-preview" id="domainPreview">
+                        <span class="domain-icon">📚</span>
+                        <span id="domainPreviewText"></span>
+                    </div>
+                </div>
+
+                <div id="formError" class="alert alert-error" style="display:none;"></div>
+
+                <button type="submit" class="btn btn-primary btn-lg btn-full" id="submitBtn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <polyline points="9 18 15 12 9 6"/>
+                    </svg>
+                    Begin Assessment
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const domainInfo = {
+    "Python": "10 MCQs + 5 Reasoning + 2 Coding — Core Python concepts, data structures, and OOP",
+    "Python + Web Design": "10 MCQs + 5 Reasoning + 2 Coding — Python basics with HTML/CSS/Flask",
+    "Python Full Stack": "10 MCQs + 5 Reasoning + 2 Coding — Django, REST APIs, databases, deployment",
+    "Web Design": "10 MCQs + 5 Reasoning + 2 Coding — HTML5, CSS3, responsive design, Figma",
+    "Core Java": "10 MCQs + 5 Reasoning + 2 Coding — Java fundamentals, OOP, Collections, Threads",
+    "Core Java + Advanced Java": "10 MCQs + 5 Reasoning + 2 Coding — Servlets, JDBC, Spring basics",
+    "Java Full Stack": "10 MCQs + 5 Reasoning + 2 Coding — Spring Boot, React, APIs, deployment",
+    "Web Design + React": "10 MCQs + 5 Reasoning + 2 Coding — UI design, React components, hooks",
+    "MERN": "10 MCQs + 5 Reasoning + 2 Coding — MongoDB, Express, React, Node.js full stack",
+    "Python + MySQL": "10 MCQs + 5 Reasoning + 2 Coding — Python database programming, SQL queries",
+    "Python + Excel": "10 MCQs + 5 Reasoning + 2 Coding — Pandas, openpyxl, data analysis",
+    "Excel + SQL": "10 MCQs + 5 Reasoning + 2 Coding — Excel formulas, pivot tables, SQL queries",
+    "Power BI": "10 MCQs + 5 Reasoning + 2 Coding — DAX, Power Query, data modeling, dashboards",
+    "Excel + SQL + Power BI": "10 MCQs + 5 Reasoning + 2 Coding — Complete analytics and BI workflow",
+    "UI/UX": "10 MCQs + 5 Reasoning + 2 Coding — Design principles, prototyping, accessibility",
+    "Digital Marketing": "10 MCQs + 5 Reasoning + 2 Coding — SEO, analytics, campaigns, social media",
+    "Data Science": "10 MCQs + 5 Reasoning + 2 Coding — ML, statistics, EDA, model evaluation",
+    "Python + Data Science": "10 MCQs + 5 Reasoning + 2 Coding — NumPy, Pandas, Scikit-learn, visualization",
+    "AI": "10 MCQs + 5 Reasoning + 2 Coding — Neural networks, deep learning, NLP, transformers",
+    "Python + DS + ML": "10 MCQs + 5 Reasoning + 2 Coding — Full ML pipeline, advanced algorithms, deployment",
+};
+
+document.getElementById('domain').addEventListener('change', function() {
+    const preview = document.getElementById('domainPreview');
+    const text = document.getElementById('domainPreviewText');
+    if (this.value && domainInfo[this.value]) {
+        text.textContent = domainInfo[this.value];
+        preview.classList.add('show');
+    } else {
+        preview.classList.remove('show');
+    }
+});
+
+document.getElementById('studentForm').addEventListener('submit', function(e) {
+    const fields = ['name', 'staff', 'course', 'time_slot', 'domain'];
+    const labels = ['Full Name', 'Staff Name', 'Course', 'Time Slot', 'Domain'];
+    const errDiv = document.getElementById('formError');
+    let missing = [];
+
+    fields.forEach((f, i) => {
+        const el = document.getElementById(f);
+        if (!el.value.trim()) {
+            missing.push(labels[i]);
+            el.style.borderColor = 'var(--danger)';
+        } else {
+            el.style.borderColor = '';
+        }
+    });
+
+    if (missing.length) {
+        e.preventDefault();
+        errDiv.style.display = 'block';
+        errDiv.textContent = `Please fill in: ${missing.join(', ')}`;
+        errDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } else {
+        errDiv.style.display = 'none';
+        document.getElementById('submitBtn').textContent = 'Loading questions...';
+        document.getElementById('submitBtn').disabled = true;
+    }
+});
+</script>
+{% endblock %}

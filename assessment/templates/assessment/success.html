@@ -1,0 +1,298 @@
+{% extends "assessment/base.html" %}
+{% block title %}Submission Successful — Assessment Portal{% endblock %}
+
+{% block extra_css %}
+<style>
+    .success-container { max-width: 860px; margin: 32px auto; padding: 0 20px 60px; }
+
+    .confetti-bar {
+        height: 5px;
+        background: linear-gradient(90deg, #0969da 0%, #6639ba 20%, #1a7f37 40%, #9a6700 60%, #cf222e 80%, #0969da 100%);
+        background-size: 200% 100%;
+        animation: shimmer 2s linear infinite;
+    }
+    @keyframes shimmer { from{background-position:200% center} to{background-position:-200% center} }
+    @keyframes popIn { from{transform:scale(0.5);opacity:0} to{transform:scale(1);opacity:1} }
+
+    .success-card {
+        background: var(--surface-alt);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        overflow: hidden;
+        box-shadow: var(--shadow-lg);
+        margin-bottom: 24px;
+    }
+
+    .success-top {
+        background: linear-gradient(135deg, #dafbe1 0%, #f0fff4 100%);
+        padding: 36px 32px 28px;
+        border-bottom: 1px solid #aceebb;
+        text-align: center;
+    }
+
+    .success-icon-wrap {
+        width: 80px; height: 80px;
+        background: white; border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        margin: 0 auto 20px;
+        box-shadow: 0 4px 20px rgba(26,127,55,0.2);
+        border: 3px solid #aceebb;
+        animation: popIn 0.4s cubic-bezier(0.34,1.56,0.64,1);
+    }
+
+    .success-top h1 { font-family:'DM Serif Display',serif; font-size:28px; color:var(--success); margin-bottom:6px; }
+    .success-top p  { color:#1a7f37; font-size:14px; }
+
+    .student-info-grid {
+        display: grid; grid-template-columns: repeat(auto-fit, minmax(140px,1fr));
+        gap: 12px; padding: 24px 28px; border-bottom: 1px solid var(--border);
+    }
+
+    .info-chip { background: var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:10px 14px; }
+    .info-chip .lbl { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; color:#57606a; margin-bottom:3px; }
+    .info-chip .val { font-size:14px; font-weight:600; color:var(--ink); }
+
+    /* Score summary */
+    .score-summary {
+        display: grid; grid-template-columns: repeat(4, 1fr);
+        gap: 0; border-bottom: 1px solid var(--border);
+    }
+    @media(max-width:600px){ .score-summary{ grid-template-columns:repeat(2,1fr); } }
+
+    .score-box {
+        padding: 20px 16px; text-align: center;
+        border-right: 1px solid var(--border);
+    }
+    .score-box:last-child { border-right: none; }
+    .score-box .score-num {
+        font-family:'DM Serif Display',serif; font-size:32px;
+        line-height:1; margin-bottom:4px;
+    }
+    .score-box .score-label { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; color:#57606a; }
+    .score-box .score-out  { font-size:12px; color:#57606a; margin-top:2px; }
+    .score-box.mcq-box   .score-num { color:#0969da; }
+    .score-box.total-box .score-num { color:#1a7f37; }
+    .score-box.pending-box .score-num { color:#9a6700; }
+
+    /* Grade badge */
+    .grade-badge {
+        display: inline-flex; align-items:center; justify-content:center;
+        width: 56px; height: 56px; border-radius:50%;
+        font-family:'DM Serif Display',serif; font-size:24px; font-weight:700;
+        margin-bottom: 4px;
+    }
+    .grade-A { background:#dafbe1; color:#1a7f37; border:3px solid #aceebb; }
+    .grade-B { background:#ddf4ff; color:#0550ae; border:3px solid #9ecef8; }
+    .grade-C { background:#fff8c5; color:#9a6700; border:3px solid #f5c842; }
+    .grade-D { background:#ffebe9; color:#cf222e; border:3px solid #ffc1c0; }
+
+    /* Section headers */
+    .section-header {
+        display:flex; align-items:center; gap:10px;
+        padding: 16px 24px 12px;
+        border-bottom: 1px solid var(--border);
+        background: #fafbfc;
+    }
+    .section-header h2 { font-size:15px; font-weight:700; }
+    .section-header .section-score { margin-left:auto; font-size:14px; font-weight:700; }
+
+    /* Question rows */
+    .q-row {
+        border-bottom: 1px solid var(--border);
+        padding: 16px 24px;
+    }
+    .q-row:last-child { border-bottom: none; }
+
+    .q-num { font-size:11px; font-weight:700; color:#57606a; text-transform:uppercase; letter-spacing:0.4px; margin-bottom:6px; }
+    .q-text { font-size:13px; font-weight:600; color:var(--ink); margin-bottom:10px; line-height:1.5; }
+
+    .answer-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    @media(max-width:600px){ .answer-grid{ grid-template-columns:1fr; } }
+
+    .answer-box { border-radius:var(--radius); padding:10px 12px; font-size:13px; }
+    .answer-box .ans-label { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:4px; }
+    .answer-box .ans-text  { line-height:1.5; }
+
+    .ans-student-correct { background:#dafbe1; border:1px solid #aceebb; }
+    .ans-student-correct .ans-label { color:#1a7f37; }
+    .ans-student-wrong   { background:#ffebe9; border:1px solid #ffc1c0; }
+    .ans-student-wrong   .ans-label { color:#cf222e; }
+    .ans-correct         { background:#ddf4ff; border:1px solid #9ecef8; }
+    .ans-correct         .ans-label { color:#0550ae; }
+
+    .score-chip {
+        display:inline-flex; align-items:center; justify-content:center;
+        padding:3px 10px; border-radius:20px; font-size:12px; font-weight:700;
+        float: right; margin-top:-2px;
+    }
+    .chip-correct { background:#dafbe1; color:#1a7f37; }
+    .chip-wrong   { background:#ffebe9; color:#cf222e; }
+    .chip-pending { background:#fff8c5; color:#9a6700; }
+
+    .text-answer-box {
+        background:var(--surface); border:1px solid var(--border);
+        border-radius:var(--radius); padding:12px 14px;
+        font-size:13px; line-height:1.6; white-space:pre-wrap;
+    }
+    .code-answer-box {
+        background:#0d1117; border:1px solid #30363d;
+        border-radius:var(--radius); padding:12px 14px;
+        font-family:'JetBrains Mono',monospace; font-size:12px;
+        line-height:1.6; color:#c9d1d9; white-space:pre-wrap;
+    }
+
+    .pending-note {
+        background:#fff8c5; border:1px solid #f5c842;
+        border-radius:var(--radius); padding:8px 12px;
+        font-size:12px; color:#9a6700; margin-top:8px;
+        display:inline-block;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="success-container">
+
+    <!-- Steps -->
+    <div class="steps" style="margin-bottom:20px;">
+        <div class="step done"><span class="num">✓</span><span>Student Info</span></div>
+        <div class="step-line"></div>
+        <div class="step done"><span class="num">✓</span><span>Assessment</span></div>
+        <div class="step-line"></div>
+        <div class="step active"><span class="num">3</span><span>Results</span></div>
+    </div>
+
+    <!-- Header card -->
+    <div class="success-card">
+        <div class="confetti-bar"></div>
+        <div class="success-top">
+            <div class="success-icon-wrap">
+                <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#1a7f37" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12"/>
+                </svg>
+            </div>
+            <h1>Assessment Submitted!</h1>
+            <p>Submission #{{ submission.id }} — {{ submission.submitted_at|date:"d M Y, h:i A" }}</p>
+        </div>
+
+        <!-- Student info -->
+        <div class="student-info-grid">
+            <div class="info-chip"><div class="lbl">Name</div><div class="val">{{ student.name }}</div></div>
+            <div class="info-chip"><div class="lbl">Staff</div><div class="val">{{ student.staff }}</div></div>
+            <div class="info-chip"><div class="lbl">Course</div><div class="val">{{ student.course }}</div></div>
+            <div class="info-chip"><div class="lbl">Time Slot</div><div class="val">{{ student.time_slot }}</div></div>
+            <div class="info-chip"><div class="lbl">Domain</div><div class="val">{{ student.domain }}</div></div>
+        </div>
+
+        <!-- Score summary -->
+        <div class="score-summary">
+            <div class="score-box mcq-box">
+                <div class="score-num">{{ mcq_score }}<span style="font-size:18px;color:#57606a;">/{{ mcq_total }}</span></div>
+                <div class="score-label">MCQ Score</div>
+                <div class="score-out">Auto evaluated</div>
+            </div>
+            <div class="score-box pending-box">
+                <div class="score-num">—<span style="font-size:18px;">/25</span></div>
+                <div class="score-label">Reasoning</div>
+                <div class="score-out">Staff evaluation</div>
+            </div>
+            <div class="score-box pending-box">
+                <div class="score-num">—<span style="font-size:18px;">/20</span></div>
+                <div class="score-label">Coding</div>
+                <div class="score-out">Staff evaluation</div>
+            </div>
+            <div class="score-box total-box">
+                <div class="grade-badge grade-{{ mcq_grade }}">{{ mcq_grade }}</div>
+                <div class="score-label">MCQ Grade</div>
+                <div class="score-out">{{ mcq_score }} × 10% = {{ mcq_percent }}%</div>
+            </div>
+        </div>
+        <div class="confetti-bar"></div>
+    </div>
+
+    <!-- MCQ Results -->
+    <div class="success-card">
+        <div class="section-header">
+            <span class="badge badge-mcq">MCQ</span>
+            <h2>Multiple Choice — Detailed Results</h2>
+            <span class="section-score" style="color:{% if mcq_score >= 8 %}var(--success){% elif mcq_score >= 5 %}#9a6700{% else %}var(--danger){% endif %}">
+                {{ mcq_score }} / {{ mcq_total }} correct
+            </span>
+        </div>
+
+        {% for item in mcq_results %}
+        <div class="q-row">
+            <div class="q-num">
+                MCQ {{ forloop.counter }}
+                {% if item.is_correct %}
+                    <span class="score-chip chip-correct">✓ Correct — 1 mark</span>
+                {% else %}
+                    <span class="score-chip chip-wrong">✗ Wrong — 0 marks</span>
+                {% endif %}
+            </div>
+            <div class="q-text">{{ item.question }}</div>
+            <div class="answer-grid">
+                <div class="answer-box {% if item.is_correct %}ans-student-correct{% else %}ans-student-wrong{% endif %}">
+                    <div class="ans-label">{% if item.is_correct %}✓ Your Answer{% else %}✗ Your Answer{% endif %}</div>
+                    <div class="ans-text">{{ item.student_answer|default:"(No answer)" }}</div>
+                </div>
+                {% if not item.is_correct %}
+                <div class="answer-box ans-correct">
+                    <div class="ans-label">✓ Correct Answer</div>
+                    <div class="ans-text">{{ item.correct_answer }}</div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Reasoning Results -->
+    <div class="success-card">
+        <div class="section-header">
+            <span class="badge badge-reasoning">Reasoning</span>
+            <h2>Reasoning Questions — Your Answers</h2>
+            <span class="section-score" style="color:#9a6700;">Pending Staff Evaluation / 25</span>
+        </div>
+        {% for item in reasoning_results %}
+        <div class="q-row">
+            <div class="q-num">
+                Reasoning {{ forloop.counter }}
+                <span class="score-chip chip-pending">⏳ Pending /5</span>
+            </div>
+            <div class="q-text">{{ item.question }}</div>
+            <div class="text-answer-box">{{ item.answer|default:"(No answer provided)" }}</div>
+            <div class="pending-note">📋 This answer will be evaluated by your staff</div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Coding Results -->
+    <div class="success-card">
+        <div class="section-header">
+            <span class="badge badge-coding">Coding</span>
+            <h2>Coding Questions — Your Answers</h2>
+            <span class="section-score" style="color:#1a7f37;">Pending Staff Evaluation / 20</span>
+        </div>
+        {% for item in coding_results %}
+        <div class="q-row">
+            <div class="q-num">
+                Coding {{ forloop.counter }}
+                <span class="score-chip chip-pending">⏳ Pending /10</span>
+            </div>
+            <div class="q-text">{{ item.question }}</div>
+            <div class="code-answer-box">{{ item.answer|default:"(No code submitted)" }}</div>
+            <div class="pending-note">💻 This code will be reviewed by your staff</div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div style="text-align:center;margin-top:8px;">
+        <a href="{% url 'student_form' %}" class="btn btn-primary">← New Assessment</a>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>sessionStorage.clear();</script>
+{% endblock %}

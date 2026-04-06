@@ -1,0 +1,726 @@
+{% extends "assessment/base.html" %}
+
+{% block title %}Assessment — {{ student_info.domain }} — Assessment Portal{% endblock %}
+
+{% block extra_css %}
+<style>
+    .assessment-container {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 28px 20px 60px;
+    }
+
+    .page-header {
+        margin-bottom: 28px;
+    }
+
+    .page-header h1 {
+        font-family: 'DM Serif Display', serif;
+        font-size: 26px;
+        color: var(--ink);
+        margin-bottom: 4px;
+    }
+
+    .student-info-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        font-size: 13px;
+        color: #57606a;
+        margin-bottom: 16px;
+    }
+
+    .student-info-bar .sep { color: var(--border); }
+
+    .student-info-bar strong { color: var(--ink); }
+
+    .section-header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 14px 0 12px;
+        margin-bottom: 16px;
+        border-bottom: 2px solid var(--border);
+    }
+
+    .section-header h2 {
+        font-size: 16px;
+        font-weight: 700;
+        color: var(--ink);
+    }
+
+    .section-header .count {
+        margin-left: auto;
+        font-size: 12px;
+        color: #57606a;
+        font-weight: 500;
+    }
+
+    .mcq-options { gap: 6px; }
+
+    .submit-zone {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: rgba(255,255,255,0.96);
+        backdrop-filter: blur(12px);
+        border-top: 1px solid var(--border);
+        padding: 14px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        z-index: 50;
+        box-shadow: 0 -4px 20px rgba(0,0,0,0.08);
+    }
+
+    .submit-zone .progress-info {
+        font-size: 13px;
+        color: #57606a;
+        flex: 1;
+    }
+
+    .submit-zone .progress-info strong {
+        color: var(--ink);
+        font-size: 15px;
+    }
+
+    .progress-bar-wrap { margin-top: 4px; max-width: 200px; }
+
+    .warning-toast {
+        position: fixed;
+        top: 80px;
+        right: 24px;
+        background: white;
+        border: 1px solid var(--border);
+        border-left: 4px solid var(--warning);
+        border-radius: var(--radius);
+        padding: 12px 16px;
+        box-shadow: var(--shadow-lg);
+        z-index: 200;
+        font-size: 13px;
+        max-width: 300px;
+        display: none;
+        animation: slideIn 0.2s ease;
+    }
+
+    @keyframes slideIn {
+        from { transform: translateX(20px); opacity: 0; }
+        to { transform: translateX(0); opacity: 1; }
+    }
+
+    .unanswered-hint {
+        background: var(--warning-bg);
+        border: 1px solid #f5c842;
+        border-radius: var(--radius);
+        padding: 10px 14px;
+        font-size: 13px;
+        color: var(--warning);
+        margin-bottom: 16px;
+        display: none;
+    }
+
+    .q-answered-check {
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        font-size: 10px;
+        transition: all 0.2s;
+    }
+
+    .q-answered-check.done {
+        background: var(--success);
+        color: white;
+    }
+
+    .question-nav-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(32px, 1fr));
+        gap: 4px;
+        margin-top: 10px;
+    }
+
+    .nav-dot {
+        width: 32px;
+        height: 28px;
+        border-radius: 4px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        font-size: 11px;
+        font-weight: 600;
+        color: #57606a;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.15s;
+        text-decoration: none;
+    }
+
+    .nav-dot:hover { background: var(--accent-light); border-color: var(--accent); color: var(--accent); }
+    .nav-dot.answered { background: var(--success-bg); border-color: #aceebb; color: var(--success); }
+    .nav-dot.error { background: var(--danger-bg); border-color: #ffc1c0; color: var(--danger); }
+
+    .typing-area {
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 10px 14px;
+        font-family: 'DM Sans', sans-serif;
+        font-size: 14px;
+        line-height: 1.6;
+        width: 100%;
+        min-height: 110px;
+        resize: vertical;
+        transition: border-color 0.2s, box-shadow 0.2s;
+        outline: none;
+        color: var(--ink);
+    }
+
+    .typing-area:focus {
+        border-color: var(--border-focus);
+        box-shadow: 0 0 0 3px rgba(9,105,218,0.12);
+    }
+
+    .code-typing-area {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 13px;
+        background: #0d1117;
+        color: #c9d1d9;
+        border: 1px solid #30363d;
+        min-height: 140px;
+    }
+
+    .code-typing-area:focus {
+        border-color: #388bfd;
+        box-shadow: 0 0 0 3px rgba(56,139,253,0.15);
+    }
+
+    .timer-box {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 14px;
+        border-radius: 20px;
+        font-size: 13px;
+        font-weight: 600;
+        background: var(--surface-alt);
+        border: 1px solid var(--border);
+        font-family: 'JetBrains Mono', monospace;
+        color: var(--ink);
+        transition: all 0.3s;
+    }
+
+    .timer-box.warning {
+        background: #fff8c5;
+        border-color: #f5c842;
+        color: #9a6700;
+    }
+
+    .timer-box.danger {
+        background: var(--danger-bg);
+        border-color: #ffc1c0;
+        color: var(--danger);
+        animation: pulse 1s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.7; }
+    }
+
+    .timer-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--success);
+        flex-shrink: 0;
+    }
+
+    .timer-box.warning .timer-dot { background: #9a6700; }
+    .timer-box.danger .timer-dot { background: var(--danger); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="warning-toast" id="warningToast">
+    ⚠️ <strong>Please answer all questions</strong> before submitting.
+</div>
+
+<div class="unanswered-hint" id="unansweredHint">
+    ⚠ Please answer all highlighted questions before submitting.
+</div>
+
+<form method="POST" action="{% url 'submit_assessment' %}" id="assessmentForm" novalidate>
+{% csrf_token %}
+<input type="hidden" name="student_name"      value="{{ student_info.name }}">
+<input type="hidden" name="student_staff"     value="{{ student_info.staff }}">
+<input type="hidden" name="student_course"    value="{{ student_info.course }}">
+<input type="hidden" name="student_time_slot" value="{{ student_info.time_slot }}">
+<input type="hidden" name="student_domain"    value="{{ student_info.domain }}">
+{{ questions_json|json_script:"questions_data_raw" }}
+<input type="hidden" name="questions_data" id="questions_data_field" value="">
+
+<div class="assessment-container">
+    <div class="assessment-layout">
+        <!-- MAIN QUESTION COLUMN -->
+        <div>
+            <div class="page-header">
+                <div class="steps" style="margin-bottom: 16px;">
+                    <div class="step done"><span class="num">✓</span><span>Student Info</span></div>
+                    <div class="step-line"></div>
+                    <div class="step active"><span class="num">2</span><span>Assessment</span></div>
+                    <div class="step-line"></div>
+                    <div class="step"><span class="num">3</span><span>Complete</span></div>
+                </div>
+                <h1>{{ student_info.domain }} Assessment</h1>
+                <div class="student-info-bar">
+                    <strong>{{ student_info.name }}</strong>
+                    <span class="sep">|</span>
+                    <span>{{ student_info.staff }}</span>
+                    <span class="sep">|</span>
+                    <span>{{ student_info.course }}</span>
+                    <span class="sep">|</span>
+                    <span>{{ student_info.time_slot }}</span>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <span class="badge badge-mcq">{{ mcq_count }} MCQ</span>
+                    <span class="badge badge-reasoning">{{ reasoning_count }} Reasoning</span>
+                    <span class="badge badge-coding">{{ coding_count }} Coding</span>
+                    <span class="badge" style="background:#f3f4f6;color:#57606a;">{{ total_questions }} Total</span>
+                </div>
+            </div>
+
+            {% if error %}
+            <div class="alert alert-error">{{ error }}</div>
+            {% endif %}
+
+            <!-- MCQ SECTION -->
+            {% if mcq_count %}
+            <div class="section-header">
+                <span class="badge badge-mcq">MCQ</span>
+                <h2>Multiple Choice Questions</h2>
+                <span class="count">{{ mcq_count }} questions</span>
+            </div>
+
+            {% for q in questions %}
+            {% if q.type == 'mcq' %}
+            <div class="question-box" id="qbox_{{ q.id }}" data-qid="{{ q.id }}">
+                <div class="question-header">
+                    <span class="question-num">Q{{ forloop.counter }}</span>
+                    <span class="question-text">{{ q.question }}</span>
+                    <div class="q-answered-check" id="check_{{ q.id }}"></div>
+                </div>
+                <div class="question-body">
+                    <div class="mcq-options">
+                        {% for opt in q.options %}
+                        <label class="mcq-option" id="opt_{{ q.id }}_{{ forloop.counter }}">
+                            <input type="radio" name="answer_{{ q.id }}" value="{{ opt }}"
+                                   onchange="markAnswered('{{ q.id }}', this)">
+                            {{ opt }}
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+            {% endfor %}
+            {% endif %}
+
+            <!-- REASONING SECTION -->
+            {% if reasoning_count %}
+            <div class="section-header" style="margin-top: 32px;">
+                <span class="badge badge-reasoning">Reasoning</span>
+                <h2>Reasoning Questions</h2>
+                <span class="count">{{ reasoning_count }} questions — written answers</span>
+            </div>
+
+            {% for q in questions %}
+            {% if q.type == 'reasoning' %}
+            <div class="question-box" id="qbox_{{ q.id }}" data-qid="{{ q.id }}">
+                <div class="question-header">
+                    <span class="question-num">Q{{ forloop.counter }}</span>
+                    <span class="question-text">{{ q.question }}</span>
+                    <div class="q-answered-check" id="check_{{ q.id }}"></div>
+                </div>
+                <div class="question-body">
+                    <textarea
+                        name="answer_{{ q.id }}"
+                        class="typing-area"
+                        placeholder="Write your detailed answer here..."
+                        rows="5"
+                        oninput="markTextAnswered('{{ q.id }}', this)"></textarea>
+                </div>
+            </div>
+            {% endif %}
+            {% endfor %}
+            {% endif %}
+
+            <!-- CODING SECTION -->
+            {% if coding_count %}
+            <div class="section-header" style="margin-top: 32px;">
+                <span class="badge badge-coding">Coding</span>
+                <h2>Coding Questions</h2>
+                <span class="count">{{ coding_count }} questions — write your code</span>
+            </div>
+
+            {% for q in questions %}
+            {% if q.type == 'coding' %}
+            <div class="question-box" id="qbox_{{ q.id }}" data-qid="{{ q.id }}">
+                <div class="question-header">
+                    <span class="question-num">Q{{ forloop.counter }}</span>
+                    <span class="question-text">{{ q.question }}</span>
+                    <div class="q-answered-check" id="check_{{ q.id }}"></div>
+                </div>
+                <div class="question-body">
+                    <textarea
+                        name="answer_{{ q.id }}"
+                        class="typing-area code-typing-area"
+                        placeholder="# Write your code here..."
+                        rows="8"
+                        oninput="markTextAnswered('{{ q.id }}', this)"></textarea>
+                </div>
+            </div>
+            {% endif %}
+            {% endfor %}
+            {% endif %}
+
+            <div style="height:80px;"></div>
+        </div>
+
+        <!-- SIDEBAR -->
+        <div class="sidebar">
+            <div class="sidebar-card" style="margin-bottom:16px;">
+                <h3>Progress</h3>
+                <div style="font-size:13px;color:#57606a;margin-bottom:8px;">
+                    <span id="answeredCount" style="font-size:20px;font-weight:700;color:var(--ink);">0</span>
+                    / {{ total_questions }} answered
+                </div>
+                <div class="progress-bar-wrap" style="max-width:100%;">
+                    <div class="progress-bar-fill" id="progressFill" style="width:0%;"></div>
+                </div>
+            </div>
+
+            <div class="sidebar-card" style="margin-bottom:16px;">
+                <h3>Question Navigator</h3>
+                <div class="question-nav-grid" id="navGrid"></div>
+            </div>
+
+            <div class="sidebar-card">
+                <h3>Summary</h3>
+                {% for q in questions %}
+                <div class="stat-row">
+                    <span>
+                        {% if q.type == 'mcq' %}<span class="badge badge-mcq" style="font-size:10px;padding:1px 6px;">MCQ</span>
+                        {% elif q.type == 'reasoning' %}<span class="badge badge-reasoning" style="font-size:10px;padding:1px 6px;">Reason</span>
+                        {% else %}<span class="badge badge-coding" style="font-size:10px;padding:1px 6px;">Code</span>
+                        {% endif %}
+                    </span>
+                    <span class="stat-val" id="sidecheck_{{ q.id }}" style="color:var(--border);">—</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- STICKY SUBMIT BAR -->
+<div class="submit-zone">
+    <div class="timer-box" id="timerBox">
+        <span class="timer-dot" id="timerDot"></span>
+        <span id="timerDisplay">1:00:00</span>
+        <span style="font-family:'DM Sans',sans-serif;font-weight:400;color:#57606a;font-size:12px;">remaining</span>
+    </div>
+    <div class="progress-info">
+        <strong><span id="bottomAnswered">0</span> / {{ total_questions }}</strong> questions answered
+        <div class="progress-bar-wrap">
+            <div class="progress-bar-fill" id="bottomProgress" style="width:0%;"></div>
+        </div>
+    </div>
+    <button type="submit" class="btn btn-primary btn-lg" id="submitBtn" onclick="return validateForm(event)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <polyline points="20 6 9 17 4 12"/>
+        </svg>
+        Submit Assessment
+    </button>
+</div>
+
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const totalQuestions = {{ total_questions }};
+const questions = JSON.parse(document.getElementById("questions_data_raw").textContent);
+const answeredSet = new Set();
+
+// Build nav grid
+function buildNavGrid() {
+    const grid = document.getElementById('navGrid');
+    questions.forEach((q, i) => {
+        const dot = document.createElement('a');
+        dot.className = 'nav-dot';
+        dot.id = 'nav_' + q.id;
+        dot.textContent = i + 1;
+        dot.href = '#qbox_' + q.id;
+        dot.title = q.question.substring(0, 60) + '...';
+        grid.appendChild(dot);
+    });
+}
+
+function updateProgress() {
+    const count = answeredSet.size;
+    const pct = (count / totalQuestions) * 100;
+
+    document.getElementById('answeredCount').textContent = count;
+    document.getElementById('progressFill').style.width = pct + '%';
+    document.getElementById('bottomAnswered').textContent = count;
+    document.getElementById('bottomProgress').style.width = pct + '%';
+}
+
+function markAnswered(qid, input) {
+    const box = document.getElementById('qbox_' + qid);
+    const check = document.getElementById('check_' + qid);
+    const sidecheck = document.getElementById('sidecheck_' + qid);
+    const nav = document.getElementById('nav_' + qid);
+
+    // Clear selected class from all options
+    box.querySelectorAll('.mcq-option').forEach(opt => opt.classList.remove('selected'));
+
+    // Mark selected option
+    if (input) {
+        input.closest('.mcq-option').classList.add('selected');
+    }
+
+    if (input && input.value) {
+        answeredSet.add(qid);
+        box.classList.add('answered');
+        box.classList.remove('unanswered-error');
+        check.classList.add('done');
+        check.textContent = '✓';
+        if (sidecheck) { sidecheck.textContent = '✓'; sidecheck.style.color = 'var(--success)'; }
+        if (nav) nav.classList.add('answered');
+    } else {
+        answeredSet.delete(qid);
+        box.classList.remove('answered');
+        check.classList.remove('done');
+        check.textContent = '';
+        if (sidecheck) { sidecheck.textContent = '—'; sidecheck.style.color = 'var(--border)'; }
+        if (nav) nav.classList.remove('answered');
+    }
+    updateProgress();
+}
+
+function markTextAnswered(qid, textarea) {
+    const box = document.getElementById('qbox_' + qid);
+    const check = document.getElementById('check_' + qid);
+    const sidecheck = document.getElementById('sidecheck_' + qid);
+    const nav = document.getElementById('nav_' + qid);
+
+    if (textarea.value.trim().length > 0) {
+        answeredSet.add(qid);
+        box.classList.add('answered');
+        box.classList.remove('unanswered-error');
+        check.classList.add('done');
+        check.textContent = '✓';
+        if (sidecheck) { sidecheck.textContent = '✓'; sidecheck.style.color = 'var(--success)'; }
+        if (nav) nav.classList.add('answered');
+    } else {
+        answeredSet.delete(qid);
+        box.classList.remove('answered');
+        check.classList.remove('done');
+        check.textContent = '';
+        if (sidecheck) { sidecheck.textContent = '—'; sidecheck.style.color = 'var(--border)'; }
+        if (nav) nav.classList.remove('answered');
+    }
+    updateProgress();
+}
+
+function validateForm(e) {
+    const unanswered = [];
+    questions.forEach(q => {
+        if (!answeredSet.has(q.id)) {
+            unanswered.push(q.id);
+        }
+    });
+
+    if (unanswered.length > 0) {
+        e.preventDefault();
+
+        // Highlight unanswered
+        questions.forEach(q => {
+            const box = document.getElementById('qbox_' + q.id);
+            const nav = document.getElementById('nav_' + q.id);
+            if (!answeredSet.has(q.id)) {
+                box.classList.add('unanswered-error');
+                if (nav) nav.classList.add('error');
+            }
+        });
+
+        // Show hints
+        const hint = document.getElementById('unansweredHint');
+        hint.style.display = 'block';
+        hint.textContent = `⚠ ${unanswered.length} question(s) unanswered. Please complete all questions.`;
+
+        // Scroll to first unanswered
+        const firstUnanswered = document.getElementById('qbox_' + unanswered[0]);
+        if (firstUnanswered) {
+            firstUnanswered.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        // Show toast
+        const toast = document.getElementById('warningToast');
+        toast.style.display = 'block';
+        setTimeout(() => { toast.style.display = 'none'; }, 4000);
+
+        return false;
+    }
+
+    const btn = document.getElementById('submitBtn');
+    btn.innerHTML = '⏳ Submitting...';
+    btn.disabled = true;
+
+    // Safety net: re-enable button after 15 seconds if page hasn't navigated away
+    setTimeout(function() {
+        if (btn && btn.disabled) {
+            btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Retry Submit';
+            btn.disabled = false;
+            const hint = document.getElementById('unansweredHint');
+            hint.style.display = 'block';
+            hint.style.background = '#ffebe9';
+            hint.style.borderColor = '#ffc1c0';
+            hint.style.color = '#cf222e';
+            hint.textContent = '⚠ 1 hour session limit reached. Please ask your staff to assist with submission.';
+            hint.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+    }, 3600000);  // 1 hour timeout
+
+    return true;
+}
+
+// Prevent accidental navigation
+window.addEventListener('beforeunload', function(e) {
+    if (answeredSet.size > 0 && answeredSet.size < totalQuestions) {
+        e.preventDefault();
+        e.returnValue = 'You have unsaved answers. Are you sure you want to leave?';
+        return e.returnValue;
+    }
+});
+
+// Store answers in sessionStorage on every change to prevent data loss on refresh
+document.addEventListener('change', function(e) {
+    if (e.target.type === 'radio') {
+        const key = 'assess_' + e.target.name;
+        sessionStorage.setItem(key, e.target.value);
+    }
+});
+
+document.addEventListener('input', function(e) {
+    if (e.target.tagName === 'TEXTAREA') {
+        const key = 'assess_' + e.target.name;
+        sessionStorage.setItem(key, e.target.value);
+    }
+});
+
+// Restore from sessionStorage on load
+function restoreAnswers() {
+    questions.forEach(q => {
+        const key = 'assess_answer_' + q.id;
+        const saved = sessionStorage.getItem(key);
+        if (saved) {
+            if (q.type === 'mcq') {
+                const radio = document.querySelector(`input[name="answer_${q.id}"][value="${saved}"]`);
+                if (radio) {
+                    radio.checked = true;
+                    markAnswered(q.id, radio);
+                }
+            } else {
+                const textarea = document.querySelector(`textarea[name="answer_${q.id}"]`);
+                if (textarea) {
+                    textarea.value = saved;
+                    markTextAnswered(q.id, textarea);
+                }
+            }
+        }
+    });
+}
+
+// Save to sessionStorage with the right key format
+document.addEventListener('change', function(e) {
+    if (e.target.type === 'radio') {
+        const qid = e.target.name.replace('answer_', '');
+        sessionStorage.setItem('assess_answer_' + qid, e.target.value);
+    }
+});
+
+document.addEventListener('input', function(e) {
+    if (e.target.tagName === 'TEXTAREA') {
+        const qid = e.target.name.replace('answer_', '');
+        sessionStorage.setItem('assess_answer_' + qid, e.target.value);
+    }
+});
+
+// Init
+buildNavGrid();
+restoreAnswers();
+updateProgress();
+
+// Populate hidden questions_data field with properly serialized JSON
+document.getElementById('questions_data_field').value = JSON.stringify(questions);
+
+// ── COUNTDOWN TIMER: 1 hour ──
+const TOTAL_SECONDS = 3600; // 1 hour
+const startKey = 'assess_start_' + (window.location.pathname);
+let startTime = parseInt(sessionStorage.getItem(startKey) || '0');
+if (!startTime) {
+    startTime = Math.floor(Date.now() / 1000);
+    sessionStorage.setItem(startKey, startTime);
+}
+
+function updateTimer() {
+    const elapsed = Math.floor(Date.now() / 1000) - startTime;
+    const remaining = Math.max(0, TOTAL_SECONDS - elapsed);
+
+    const hrs  = Math.floor(remaining / 3600);
+    const mins = Math.floor((remaining % 3600) / 60);
+    const secs = remaining % 60;
+
+    const display = `${String(hrs).padStart(1,'0')}:${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}`;
+    document.getElementById('timerDisplay').textContent = display;
+
+    const box = document.getElementById('timerBox');
+    box.classList.remove('warning', 'danger');
+
+    if (remaining <= 0) {
+        document.getElementById('timerDisplay').textContent = '0:00:00';
+        box.classList.add('danger');
+        // Auto-submit when time is up
+        const hint = document.getElementById('unansweredHint');
+        hint.style.display = 'block';
+        hint.style.background = '#ffebe9';
+        hint.style.borderColor = '#ffc1c0';
+        hint.style.color = '#cf222e';
+        hint.textContent = '⏰ Time is up! Your answers are being submitted automatically.';
+        hint.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(() => {
+            document.getElementById('assessmentForm').submit();
+        }, 3000);
+        return;
+    } else if (remaining <= 600) {  // last 10 minutes
+        box.classList.add('danger');
+    } else if (remaining <= 1800) { // last 30 minutes
+        box.classList.add('warning');
+    }
+
+    setTimeout(updateTimer, 1000);
+}
+
+updateTimer();
+</script>
+{% endblock %}

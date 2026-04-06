@@ -1,0 +1,12 @@
+{% extends "assessment/base.html" %}
+{% block title %}Error — Assessment Portal{% endblock %}
+{% block content %}
+<div style="max-width:560px;margin:60px auto;padding:0 24px;text-align:center;">
+  <div style="font-size:48px;margin-bottom:16px;">⚠️</div>
+  <h2 style="font-family:'DM Serif Display',serif;font-size:26px;margin-bottom:12px;">Something went wrong</h2>
+  <p style="color:#57606a;margin-bottom:8px;">There was an error saving your submission.</p>
+  <p style="background:#ffebe9;border:1px solid #ffc1c0;border-radius:8px;padding:12px 16px;font-size:13px;color:#cf222e;margin-bottom:24px;">{{ error }}</p>
+  <p style="color:#57606a;font-size:13px;margin-bottom:24px;">Please make sure your Django server is running and the database is set up (<code>python manage.py migrate</code>). Then go back and try again.</p>
+  <a href="/" style="display:inline-block;background:#0969da;color:white;padding:10px 22px;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px;">← Back to form</a>
+</div>
+{% endblock %}
