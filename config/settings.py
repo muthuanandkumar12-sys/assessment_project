@@ -7,7 +7,7 @@ SECRET_KEY = 'django-insecure-assessment-app-change-in-production-xyz123'
 
 DEBUG = False
 
-ALLOWED_HOSTS = ['.onrender.com ']
+ALLOWED_HOSTS = ['*']
 
 INSTALLED_APPS = [
     'django.contrib.admin',
